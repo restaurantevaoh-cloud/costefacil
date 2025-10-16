@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CosteFácil — Escandallos</title>
+  <style>
+    :root{
+      /* Paleta (v1.4 look) */
+      --bg: #26785D;
+      --surface: #E9F3EF;
+      --surface-2: #F3F9F7;
+      --surface-focus: #FFFFFF;
+      --text: #111111;
+      --muted: #2F3A35;
+      --border: #B7D1C7;
+      --border-strong: #7DAE9D;
+      --shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 20px rgba(0,0,0,.08);
+      --radius: 12px; --tap: 44px; --fs: 16px; --lh: 1.5;
+      --accent-ing: #0F6E54;
+      --accent-rec: #1C7C64;
+      --accent-inf: #1E8A70;
+      --accent-ayu: #2B8F74;
+      --accent: var(--accent-ing);
+      --font: Inter, "Segoe UI", Roboto, system-ui, -apple-system, "Helvetica Neue", Arial, "Noto Sans";
+    }
+    [data-section="ingredientes"]{ --accent: var(--accent-ing); }
+    [data-section="recetas"]{ --accent: var(--accent-rec); }
+    [data-section="informe"]{ --accent: var(--accent-inf); }
+    [data-section="ayuda"]{ --accent: var(--accent-ayu); }
+
+    *{ box-sizing: border-box; }
+    html, body { height: 100%; }
+    body{ margin:0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: var(--fs); line-height: var(--lh); }
+    .container{ max-width: 1200px; margin: 0 auto; padding: 24px; }
+    h1{ font-size: 28px; margin: 0 0 8px; color:#fff; text-shadow: 0 1px 0 rgba(0,0,0,.15); }
+    .subtitle{ color: #e7fff5; margin-bottom: 16px; }
+    .card{ background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; }
+    .toolbar{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    .pill{ font-size: 13px; padding: 6px 10px; border:1px solid var(--border); border-radius:999px; color: var(--muted); background: var(--surface-2); }
+
+    .tabs{ display:flex; gap:8px; margin: 10px 0 14px; flex-wrap: wrap; }
+    .tab{
+      padding: 10px 14px; border:2px solid var(--border); border-radius:999px; cursor:pointer;
+      font-weight:700; background: var(--surface-2); color: var(--muted); user-select:none;
+      transition: box-shadow .12s ease, border-color .12s ease, background .12s ease;
+      outline: none;
+    }
+    /* Estado activo: borde negro + halo para que se vea claramente */
+    .tab.active{
+      background: var(--accent);
+      color: #fff;
+      border-color: #000 !important;
+      box-shadow: 0 0 0 3px #000 inset;
+    }
+    /* Focus accesible con borde negro, aunque no esté activa */
+    .tab:focus-visible{
+      border-color: #000;
+      box-shadow: 0 0 0 3px #000 inset;
+    }
+
+    button, input, select, textarea{
+      background: var(--surface-2); color: var(--text); border:1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; font-size: 15px; min-height: var(--tap);
+    }
+    input:focus, select:focus, textarea:focus{
+      outline: 3px solid var(--surface-focus); background: var(--surface-focus);
+      border-color: var(--border-strong); box-shadow: 0 0 0 2px var(--border-strong) inset;
+    }
+    button{ cursor:pointer; }
+    button.primary{ background: var(--accent); color:#fff; border-color: var(--accent); font-weight:700; }
+    button.ghost{ background: var(--surface-2); }
+    button.warn{ background:#F59E0B; color:#111; border-color:#D97706; font-weight:700; }
+    button.danger{ background:#EF4444; color:#fff; border-color:#DC2626; font-weight:700; }
+    button:disabled{ opacity:.6; cursor:not-allowed; }
+
+    .grid{ display:grid; grid-template-columns: repeat(12, 1fr); gap: 12px; }
+    .col-2{ grid-column: span 2; } .col-3{ grid-column: span 3; } .col-4{ grid-column: span 4; }
+    .col-5{ grid-column: span 5; } .col-6{ grid-column: span 6; } .col-7{ grid-column: span 7; }
+    .col-8{ grid-column: span 8; } .col-12{ grid-column: span 12; }
+
+    table{ width:100%; border-collapse: separate; border-spacing:0; background:#fff; }
+    thead th{
+      position: sticky; top: 0; z-index: 1; background: var(--surface);
+      border-bottom: 2px solid var(--border-strong); padding: 10px 12px; text-align:left;
+      font-weight: 800; color: var(--muted);
+    }
+    tbody td{ padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tbody tr:nth-child(odd){ background:#FAFEFC; }
+    .right{ text-align:right; } .nowrap{ white-space: nowrap; } .wrap{ word-break: break-word; }
+
+    /* INGREDIENTES: evitar solapes */
+    #tblIngredientes colgroup col:nth-child(1){ width: 44%; min-width: 360px; }
+    #tblIngredientes colgroup col:nth-child(2){ width: 14%; min-width: 120px; }
+    #tblIngredientes colgroup col:nth-child(3){ width: 10%; min-width: 90px; }
+    #tblIngredientes colgroup col:nth-child(4){ width: 8%;  min-width: 70px; }
+    #tblIngredientes colgroup col:nth-child(5){ width: 14%; min-width: 120px; }
+    #tblIngredientes colgroup col:nth-child(6){ width: 10%; min-width: 100px; }
+    #tblIngredientes colgroup col:nth-child(7){ width: 8%;  min-width: 100px; }
+
+    /* RECETAS: colgroup proporcional */
+    #tblRecetas colgroup col:nth-child(1){ width: 32%; min-width: 260px; }  /* Receta */
+    #tblRecetas colgroup col:nth-child(2){ width: 18%; min-width: 160px; }  /* Grupo */
+    #tblRecetas colgroup col:nth-child(3){ width: 12%; min-width: 120px; }  /* Coste/ud */
+    #tblRecetas colgroup col:nth-child(4){ width: 12%; min-width: 120px; }  /* PVP S/IVA */
+    #tblRecetas colgroup col:nth-child(5){ width: 12%; min-width: 120px; }  /* PVP C/IVA */
+    #tblRecetas colgroup col:nth-child(6){ width: 7%;  min-width: 80px; }   /* Margen */
+    #tblRecetas colgroup col:nth-child(7){ width: 7%;  min-width: 80px; }   /* IVA */
+    #tblRecetas colgroup col:nth-child(8){ width: 10%; min-width: 120px; }  /* Acc. */
+
+    /* INFORME resumen */
+    #tblResumen colgroup col:nth-child(1){ width: 40%; min-width: 300px; }
+    #tblResumen colgroup col:nth-child(2){ width: 12%; }
+    #tblResumen colgroup col:nth-child(3){ width: 12%; }
+    #tblResumen colgroup col:nth-child(4){ width: 12%; }
+    #tblResumen colgroup col:nth-child(5){ width: 12%; }
+    #tblResumen colgroup col:nth-child(6){ width: 6%; }
+    #tblResumen colgroup col:nth-child(7){ width: 6%; }
+
+    @media (max-width: 980px){
+      .grid{ grid-template-columns: repeat(6, 1fr); }
+      #tblIngredientes, #tblRecetas, #tblLineas, #tblResumen{ display:block; overflow:auto; }
+      #tblIngredientes colgroup col:nth-child(1){ min-width: 420px; }
+    }
+    @media (max-width: 640px){
+      .grid{ grid-template-columns: repeat(4, 1fr); }
+      h1{ font-size: 22px; }
+      .tab{ padding: 8px 12px; }
+    }
+
+    .kpi{ font-size: 24px; font-weight: 800; }
+    .help{ font-size: 14px; color: var(--muted); }
+    .section-title{ font-weight:800; margin:0 0 8px; }
+    .footer{ color: #e7fff5; font-size: 12px; margin-top: 24px; text-align: center; }
+
+    /* PRINT */
+    #printArea{ display:none; }
+    @media print{
+      @page{ size: A4; margin: 16mm 15mm; }
+      body{ background:#fff !important; color:#000 !important; font-family: var(--font); }
+      .container, .toolbar, .tabs, #tab-ingredientes, #tab-recetas, #tab-informe, #tab-ayuda, .footer{ display:none !important; }
+      #printArea{ display:block !important; }
+      .print-header{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 10mm; }
+      .print-header-left{ display:flex; align-items:center; gap:10px; }
+      .print-logo{ width: 42px; height: 42px; object-fit: contain; border-radius: 6px; }
+      .print-title{ font-size: 20px; font-weight: 800; }
+      .print-meta{ font-size: 12px; color: #333; }
+      .print-h1{ font-size: 18px; font-weight: 800; margin: 0 0 4mm; }
+      .print-h2{ font-size: 14px; font-weight: 700; margin: 0 0 2mm; color:#333; }
+      .print-card{ border:1px solid #C9DBD3; border-radius:8px; padding:6mm; margin:0 0 6mm; }
+      .print-table{ width:100%; border-collapse: collapse; }
+      .print-table th, .print-table td{ border-bottom:1px solid #E1ECE8; padding:2.5mm 2mm; text-align:left; }
+      .print-table th{ font-weight:700; color:#333; border-bottom:1.5px solid #B7D1C7; }
+      .print-right{ text-align:right; }
+      .page-break{ page-break-after: always; }
+    }
+  </style>
+</head>
+<body data-section="recetas">
+  <div class="container">
+    <h1>CosteFácil — Escandallos</h1>
+    <div class="subtitle">Tabs claramente activas y Recetas remaquetado (solo Grupo).</div>
+
+    <div class="toolbar card" role="toolbar">
+      <button class="ghost" id="btnExport">Exportar JSON</button>
+      <input type="file" id="fileImport" accept="application/json" style="display:none" />
+      <button class="ghost" id="btnImport">Importar JSON</button>
+      <button class="ghost" id="btnPrintRecipe">Imprimir receta</button>
+      <button class="ghost" id="btnPrintGroup">Imprimir grupo</button>
+      <span class="pill" id="stats"></span>
+      <span class="pill" id="autosave"></span>
+      <span style="flex:1"></span>
+      <button class="primary" id="btnAjustes">Ajustes</button>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <div class="tab" data-tab="ingredientes" role="tab" aria-selected="false" tabindex="0">Ingredientes</div>
+      <div class="tab active" data-tab="recetas" role="tab" aria-selected="true" tabindex="0">Recetas</div>
+      <div class="tab" data-tab="informe" role="tab" aria-selected="false" tabindex="0">Informe</div>
+      <div class="tab" data-tab="ayuda" role="tab" aria-selected="false" tabindex="0">Ayuda</div>
+    </nav>
+
+    <!-- INGREDIENTES -->
+    <section class="card" id="tab-ingredientes" style="display:none">
+      <div class="grid">
+        <div class="col-7">
+          <div class="section-title">Base de ingredientes</div>
+          <div class="grid">
+            <input class="col-6" id="ingName" placeholder="Producto (hasta ~20 palabras)"/>
+            <input class="col-3" id="ingSupplier" placeholder="Prov."/>
+            <input class="col-1" id="ingPackQty" type="number" min="0" step="0.001" placeholder="Tam."/>
+            <select class="col-2" id="ingPackUnit">
+              <option value="kg">kg</option><option value="g">g</option>
+              <option value="l">l</option><option value="ml">ml</option><option value="u">u</option>
+            </select>
+            <input class="col-4" id="ingPackPrice" type="number" min="0" step="0.0001" placeholder="Precio S/IVA €"/>
+            <input class="col-4" id="ingNotes" placeholder="Notas (opcional)"/>
+            <button class="col-4 primary" id="btnAddIng">Añadir / Actualizar</button>
+          </div>
+
+          <table id="tblIngredientes" style="margin-top:12px">
+            <colgroup><col/><col/><col/><col/><col/><col/><col/></colgroup>
+            <thead>
+              <tr>
+                <th class="wrap">Producto</th>
+                <th class="wrap">Prov.</th>
+                <th class="right nowrap">Tamaño</th>
+                <th class="nowrap">Ud.</th>
+                <th class="right nowrap">Precio S/IVA</th>
+                <th class="right nowrap">€/base</th>
+                <th class="right">Acc.</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="col-5">
+          <div class="card" style="padding:12px">
+            <div class="section-title">Detalle</div>
+            <div id="detailIng" class="help">Selecciona un ingrediente.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RECETAS (solo Grupo, remaquetado) -->
+    <section class="card" id="tab-recetas" style="display:block">
+      <div class="grid">
+        <div class="col-6">
+          <div class="section-title">Recetas / productos</div>
+          <div class="grid">
+            <input class="col-6" id="recName" placeholder="Nombre receta / producto final"/>
+            <input class="col-3" id="recGroup" placeholder="Grupo (p. ej., Bocadillos, Salsas)"/>
+            <input class="col-2" id="recYield" type="number" step="0.01" min="0" placeholder="Rend."/>
+            <select class="col-1" id="recYieldUnit"><option value="u">u</option><option value="g">g</option><option value="ml">ml</option></select>
+            <input class="col-3" id="recMargin" type="number" step="0.1" min="0" placeholder="Margen %"/>
+            <div class="col-3" style="display:flex; gap:8px">
+              <input id="recVAT" type="number" step="0.1" min="0" placeholder="IVA %"/>
+              <select id="recVATPreset"><option value="">—</option><option value="4">4%</option><option value="10">10%</option><option value="21">21%</option></select>
+            </div>
+            <input class="col-12" id="recNotes" placeholder="Notas / proceso (opcional)"/>
+            <button class="col-3 primary" id="btnAddRec">Añadir / Actualizar</button>
+            <button class="col-3 warn" id="btnDuplicateRec">Duplicar</button>
+          </div>
+
+          <div class="grid" style="margin-top:10px">
+            <select class="col-3" id="filterGroup"><option value="">— Grupo —</option></select>
+            <button class="col-3 ghost" id="btnClearFilters">Borrar filtros</button>
+          </div>
+
+          <table id="tblRecetas" style="margin-top:12px">
+            <colgroup><col/><col/><col/><col/><col/><col/><col/><col/></colgroup>
+            <thead>
+              <tr>
+                <th class="wrap">Receta</th>
+                <th class="wrap">Grupo</th>
+                <th class="right nowrap">Coste/ud</th>
+                <th class="right nowrap">PVP S/IVA</th>
+                <th class="right nowrap">PVP C/IVA</th>
+                <th class="right nowrap">Margen %</th>
+                <th class="right nowrap">IVA %</th>
+                <th class="right">Acc.</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="col-6">
+          <div class="section-title">Composición</div>
+          <div class="grid">
+            <select class="col-6" id="lineIng"></select>
+            <input class="col-3" id="lineQty" type="number" step="0.01" min="0" placeholder="Cant."/>
+            <select class="col-3" id="lineUnit"><option value="g">g</option><option value="ml">ml</option><option value="u">u</option></select>
+            <button class="col-4" id="btnAddLine">Añadir línea</button>
+            <button class="col-4 ghost" id="btnClearLines">Vaciar</button>
+            <button class="col-4 ghost" id="btnRecalc">Recalcular</button>
+          </div>
+
+          <table id="tblLineas" style="margin-top:12px">
+            <thead>
+              <tr>
+                <th class="wrap">Ingrediente</th>
+                <th class="right nowrap">Cant.</th>
+                <th class="nowrap">Ud.</th>
+                <th class="right nowrap">Precio unit.</th>
+                <th class="right nowrap">Coste línea</th>
+                <th class="right">Acc.</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+
+          <div class="grid" style="margin-top:8px">
+            <div class="col-6">
+              <div class="help">Coste total</div><div class="kpi" id="kpiCoste">0,00 €</div>
+            </div>
+            <div class="col-6">
+              <div class="help">Coste por unidad</div><div class="kpi" id="kpiUnit">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INFORME RESUMEN -->
+    <section class="card" id="tab-informe" style="display:none">
+      <div class="grid" style="align-items:center">
+        <div class="col-8"><div class="help">Resumen por grupo y receta (PVP S/IVA y C/IVA).</div></div>
+        <div class="col-4" style="text-align:right">
+          <button class="ghost" id="btnPrintNow">Imprimir informe</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:10px">
+        <table id="tblResumen">
+          <colgroup><col/><col/><col/><col/><col/><col/><col/></colgroup>
+          <thead>
+            <tr>
+              <th class="wrap">Grupo / Receta</th>
+              <th class="right nowrap">Coste total</th>
+              <th class="right nowrap">Coste/ud</th>
+              <th class="right nowrap">PVP S/IVA</th>
+              <th class="right nowrap">PVP C/IVA</th>
+              <th class="right nowrap">Margen %</th>
+              <th class="right nowrap">IVA %</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyResumen"></tbody>
+        </table>
+      </div>
+      <div id="report" style="margin-top:12px"></div>
+    </section>
+
+    <!-- AYUDA / AJUSTES -->
+    <section class="card" id="tab-ayuda" style="display:none">
+      <div class="grid">
+        <div class="col-12">
+          <div class="help">Todo se guarda localmente. Puedes exportar/importar JSON.</div>
+        </div>
+        <div class="col-12">
+          <div class="grid">
+            <input class="col-3" id="brandBusiness" placeholder="Nombre negocio (para impresión)"/>
+            <input class="col-3" id="brandCIF" placeholder="CIF/NIF (para impresión)"/>
+            <input class="col-3" id="brandContact" placeholder="Contacto (tel/email)"/>
+            <input class="col-3" id="brandAddress" placeholder="Dirección"/>
+            <input class="col-6" id="brandFont" placeholder="Tipografía (p. ej., 'Inter, Segoe UI')"/>
+            <input type="file" class="col-6" id="brandFile" accept="image/*" />
+            <button class="col-3 primary" id="saveBrand">Guardar estilo</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer">CosteFácil — v1.7 • Tabs visibles • Recetas remaquetado</div>
+  </div>
+
+  <div id="printArea"></div>
+
+<script>
+(function(){
+  const $ = (sel)=>document.querySelector(sel);
+  const $$ = (sel)=>Array.from(document.querySelectorAll(sel));
+  const format=(n,dmin=2,dmax=4)=> (isNaN(n)?'—':new Intl.NumberFormat('es-ES',{minimumFractionDigits:dmin,maximumFractionDigits:dmax}).format(n));
+
+  // Marca / negocio
+  function applyBrand(b){ if(b.font) document.documentElement.style.setProperty('--font', b.font); }
+  const brand={ state:{ font:'', logo:'', business:'', cif:'', contact:'', address:'' },
+    load(){ try{const raw=localStorage.getItem('cf-brand'); if(raw) this.state=JSON.parse(raw);}catch(e){} applyBrand(this.state); fillBrandForm(); },
+    save(){ localStorage.setItem('cf-brand', JSON.stringify(this.state)); }
+  };
+  function fillBrandForm(){
+    $('#brandBusiness').value = brand.state.business||'';
+    $('#brandCIF').value = brand.state.cif||'';
+    $('#brandContact').value = brand.state.contact||'';
+    $('#brandAddress').value = brand.state.address||'';
+    $('#brandFont').value = brand.state.font||'';
+  }
+
+  const db={ state:{ ingredientes:[], recetas:[], selectedIngId:null, selectedRecId:null },
+    load(){ try{const raw=localStorage.getItem('cf-db-v1'); if(raw) this.state=JSON.parse(raw);}catch(e){} renderAll(); },
+    save(){ localStorage.setItem('cf-db-v1', JSON.stringify(this.state)); updateAutosave(); }
+  };
+
+  function uid(){ return Math.random().toString(36).slice(2,9); }
+  function unitToBaseFactor(u){ return (u==='kg'||u==='l')?1000:1; }
+  function pricePerBaseUnit(ing){ const qty=Number(ing.packQty)||0, price=Number(ing.packPrice)||0; const baseQty=qty*unitToBaseFactor(ing.packUnit); return baseQty>0? price/baseQty : 0; }
+  function baseLabel(u){ if(u==='kg'||u==='g') return '€/g'; if(u==='l'||u==='ml') return '€/ml'; return '€/u'; }
+  const ingredientById = id => db.state.ingredientes.find(i=>i.id===id);
+  const recipeById = id => db.state.recetas.find(r=>r.id===id);
+
+  // Tabs
+  $$('.tab').forEach(t=>{
+    t.addEventListener('click',()=>switchTab(t.dataset.tab,t));
+    t.addEventListener('keydown',(e)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); switchTab(t.dataset.tab,t); } });
+  });
+  function switchTab(name, el){
+    $$('.tab').forEach(x=>{ x.classList.remove('active'); x.setAttribute('aria-selected','false'); });
+    if(el){ el.classList.add('active'); el.setAttribute('aria-selected','true'); }
+    ['ingredientes','recetas','informe','ayuda'].forEach(n=> $('#tab-'+n).style.display=(n===name)?'block':'none');
+    document.body.setAttribute('data-section', name);
+    if(name==='informe'){ renderResumen(); renderReport(); }
+  }
+
+  // Stats + autosave
+  function updateStats(){ $('#stats').textContent = `${db.state.ingredientes.length} ingredientes · ${db.state.recetas.length} recetas`; }
+  let autosaveTimer=null;
+  function updateAutosave(){ const el=$('#autosave'); el.textContent='Guardado'; el.style.display='inline-block'; clearTimeout(autosaveTimer); autosaveTimer=setTimeout(()=>{ el.style.display='none'; }, 1000); }
+
+  // Ajustes marca
+  $('#btnAjustes').addEventListener('click', ()=> switchTab('ayuda', document.querySelector('.tab[data-tab="ayuda"]')));
+  $('#saveBrand').addEventListener('click', ()=>{
+    brand.state.business = $('#brandBusiness').value.trim();
+    brand.state.cif = $('#brandCIF').value.trim();
+    brand.state.contact = $('#brandContact').value.trim();
+    brand.state.address = $('#brandAddress').value.trim();
+    brand.state.font = $('#brandFont').value.trim();
+    brand.save(); applyBrand(brand.state); alert('Ajustes guardados');
+  });
+  $('#brandFile').addEventListener('change', (e)=>{
+    const file = e.target.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ()=>{ brand.state.logo = reader.result; brand.save(); alert('Logo guardado'); };
+    reader.readAsDataURL(file);
+  });
+
+  // Ingredientes
+  $('#btnAddIng').addEventListener('click', ()=>{
+    const name=$('#ingName').value.trim(); if(!name){ alert('Pon un nombre'); return; }
+    const existing=db.state.ingredientes.find(i=>i.name.toLowerCase()===name.toLowerCase());
+    const ing=existing||{ id:uid() };
+    ing.name=name; ing.supplier=$('#ingSupplier').value.trim();
+    ing.packQty=Number($('#ingPackQty').value); ing.packUnit=$('#ingPackUnit').value;
+    ing.packPrice=Number($('#ingPackPrice').value); ing.notes=$('#ingNotes').value.trim();
+    if(!existing) db.state.ingredientes.push(ing);
+    db.state.selectedIngId=ing.id; db.save(); renderIngredientes(); renderLineIngredientOptions(); clearIngForm();
+  });
+  function clearIngForm(){ ['#ingName','#ingSupplier','#ingPackQty','#ingPackPrice','#ingNotes'].forEach(s=>$(s).value=''); $('#ingPackUnit').value='kg'; }
+
+  function renderIngredientes(){
+    const tbody=$('#tblIngredientes tbody'); tbody.innerHTML='';
+    db.state.ingredientes.slice().sort((a,b)=> a.name.localeCompare(b.name,'es')).forEach(ing=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`
+        <td class="wrap"><button class="ghost" data-act="selIng" data-id="${ing.id}">${ing.name}</button></td>
+        <td class="wrap">${ing.supplier||''}</td>
+        <td class="right">${format(ing.packQty)}</td>
+        <td>${ing.packUnit}</td>
+        <td class="right">${format(ing.packPrice)} €</td>
+        <td class="right">${format(pricePerBaseUnit(ing))} ${baseLabel(ing.packUnit)}</td>
+        <td class="right">
+          <button class="warn" data-act="editIng" data-id="${ing.id}">Editar</button>
+          <button class="danger" data-act="delIng" data-id="${ing.id}">Borrar</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+    updateStats();
+    tbody.querySelectorAll('button').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const id=btn.dataset.id, act=btn.dataset.act;
+        if(act==='delIng'){
+          if(!confirm('¿Borrar ingrediente?')) return;
+          db.state.ingredientes=db.state.ingredientes.filter(x=>x.id!==id);
+          if(db.state.selectedIngId===id) db.state.selectedIngId=null;
+          db.save(); renderIngredientes(); renderLineIngredientOptions(); renderRecipeLines();
+        }else if(act==='editIng'){
+          const ing=ingredientById(id); if(!ing) return;
+          $('#ingName').value=ing.name; $('#ingSupplier').value=ing.supplier||''; $('#ingPackQty').value=ing.packQty||''; $('#ingPackUnit').value=ing.packUnit||'kg'; $('#ingPackPrice').value=ing.packPrice||''; $('#ingNotes').value=ing.notes||'';
+        }else if(act==='selIng'){ db.state.selectedIngId=id; renderIngDetail(); }
+      });
+    });
+    renderIngDetail();
+  }
+  function renderIngDetail(){
+    const box=$('#detailIng'); const ing=ingredientById(db.state.selectedIngId||'');
+    if(!ing){ box.textContent='Selecciona un ingrediente.'; return; }
+    const unitPrice=pricePerBaseUnit(ing);
+    box.innerHTML=`
+      <div class="grid">
+        <div class="col-12"><b>${ing.name}</b></div>
+        <div class="col-6"><span class="help">Prov.</span><div>${ing.supplier||'—'}</div></div>
+        <div class="col-6"><span class="help">Notas</span><div>${ing.notes||'—'}</div></div>
+        <div class="col-6"><span class="help">Compra</span><div>${format(ing.packQty)} ${ing.packUnit} · ${format(ing.packPrice)} € (S/IVA)</div></div>
+        <div class="col-6"><span class="help">Precio base</span><div><b>${format(unitPrice)} ${baseLabel(ing.packUnit)}</b></div></div>
+      </div>`;
+  }
+  function renderLineIngredientOptions(){
+    const sel=$('#lineIng'); sel.innerHTML='';
+    db.state.ingredientes.slice().sort((a,b)=> a.name.localeCompare(b.name,'es')).forEach(ing=>{
+      const opt=document.createElement('option'); opt.value=ing.id; opt.textContent=`${ing.name} (${ing.supplier && ing.supplier.trim()? ing.supplier : '—'})`; sel.appendChild(opt);
+    });
+  }
+
+  // Recetas (SOLO Grupo)
+  $('#btnAddRec').addEventListener('click', ()=>{
+    const name=$('#recName').value.trim(); if(!name){ alert('Pon un nombre'); return; }
+    const existing=db.state.recetas.find(r=> r.name.toLowerCase()===name.toLowerCase());
+    const rec=existing||{ id:uid(), lines:[], yield:1, yieldUnit:'u', notes:'', margin:0, vat:0, group:'' };
+    rec.name=name;
+    rec.group=$('#recGroup').value.trim();
+    rec.yield=Number($('#recYield').value)||rec.yield;
+    rec.yieldUnit=$('#recYieldUnit').value||rec.yieldUnit;
+    rec.notes=$('#recNotes').value.trim();
+    const preset=Number($('#recVATPreset').value); const vatField=Number($('#recVAT').value);
+    rec.margin=Number($('#recMargin').value)||0; rec.vat=(preset>0? preset: vatField)||0;
+    if(!existing) db.state.recetas.push(rec);
+    db.state.selectedRecId=rec.id; db.save(); renderRecetas(); clearRecForm();
+  });
+  $('#btnDuplicateRec').addEventListener('click', ()=>{
+    const rec=recipeById(db.state.selectedRecId||''); if(!rec){ alert('Selecciona una receta'); return; }
+    const copy=JSON.parse(JSON.stringify(rec)); copy.id=uid(); copy.name=rec.name+' (copia)';
+    db.state.recetas.push(copy); db.state.selectedRecId=copy.id; db.save(); renderRecetas();
+  });
+  function clearRecForm(){ ['#recName','#recGroup','#recYield','#recNotes','#recMargin','#recVAT'].forEach(s=>$(s).value=''); $('#recYieldUnit').value='u'; $('#recVATPreset').value=''; }
+
+  function calcRecipeCost(rec){
+    let total=0; rec.lines.forEach(line=>{ const ing=ingredientById(line.ingredientId); if(!ing) return; const unitPrice=pricePerBaseUnit(ing); total+=unitPrice*Number(line.qty); });
+    return total; // S/IVA
+  }
+  function costPerYield(rec){ const total=calcRecipeCost(rec); const y=Number(rec.yield)||0; if(!y) return NaN; return total/y; }
+  function pvpSinIVA(rec){ const c=costPerYield(rec); const m=Number(rec.margin)||0; if(isNaN(c)) return NaN; const f=1-(m/100); if(f<=0) return NaN; return c/f; }
+  function pvpConIVA(rec){ const p=pvpSinIVA(rec); const v=Number(rec.vat)||0; if(isNaN(p)) return NaN; return p*(1+v/100); }
+
+  function collectGroups(){
+    const gs = Array.from(new Set(db.state.recetas.map(r=>r.group).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'es'));
+    const fg = $('#filterGroup'); const val = fg.value;
+    fg.innerHTML = '<option value="">— Grupo —</option>' + gs.map(g=>`<option value="${g}">${g}</option>`).join('');
+    if(gs.includes(val)) fg.value = val;
+  }
+  $('#filterGroup').addEventListener('change', renderRecetas);
+  $('#btnClearFilters').addEventListener('click', ()=>{ $('#filterGroup').value=''; renderRecetas(); });
+
+  function renderRecetas(){
+    collectGroups();
+    const tbody=$('#tblRecetas tbody'); tbody.innerHTML='';
+    const gFilter = $('#filterGroup').value.trim();
+
+    // Agrupar por grupo (fila-separador por grupo)
+    const byGroup = {};
+    db.state.recetas.forEach(rec=>{
+      if(gFilter && rec.group!==gFilter) return;
+      const g = rec.group || '(Sin grupo)';
+      (byGroup[g] ||= []).push(rec);
+    });
+
+    Object.keys(byGroup).sort((a,b)=>a.localeCompare(b,'es')).forEach(g=>{
+      const trG = document.createElement('tr');
+      trG.innerHTML = `<td colspan="8" style="background:#E1ECE8; font-weight:800">${g}</td>`;
+      tbody.appendChild(trG);
+      byGroup[g].sort((a,b)=>a.name.localeCompare(b.name,'es')).forEach(rec=>{
+        const per=costPerYield(rec), pvps=pvpSinIVA(rec), pvpc=pvpConIVA(rec);
+        const tr=document.createElement('tr');
+        tr.innerHTML=`
+          <td class="wrap"><button class="ghost" data-act="selRec" data-id="${rec.id}">${rec.name}</button>
+            <div class="help">Rend.: ${format(rec.yield)} ${rec.yieldUnit}${rec.notes? ' · '+rec.notes:''}</div></td>
+          <td class="wrap">${rec.group||'—'}</td>
+          <td class="right">${isNaN(per)?'—':format(per)+' €/'+rec.yieldUnit}</td>
+          <td class="right">${isNaN(pvps)?'—':format(pvps)+' €/'+rec.yieldUnit}</td>
+          <td class="right">${isNaN(pvpc)?'—':format(pvpc)+' €/'+rec.yieldUnit}</td>
+          <td class="right">${format(rec.margin,0,1)}</td>
+          <td class="right">${format(rec.vat,0,1)}</td>
+          <td class="right">
+            <button class="warn" data-act="editRec" data-id="${rec.id}">Editar</button>
+            <button class="danger" data-act="delRec" data-id="${rec.id}">Borrar</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+    });
+
+    updateStats();
+    tbody.querySelectorAll('button').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const id=btn.dataset.id, act=btn.dataset.act;
+        if(act==='delRec'){
+          if(!confirm('¿Borrar receta?')) return;
+          db.state.recetas=db.state.recetas.filter(x=>x.id!==id);
+          if(db.state.selectedRecId===id) db.state.selectedRecId=null;
+          db.save(); renderRecetas(); renderRecipeLines();
+        }else if(act==='editRec'){
+          const rec=recipeById(id); if(!rec) return;
+          $('#recName').value=rec.name; $('#recGroup').value=rec.group||'';
+          $('#recYield').value=rec.yield||''; $('#recYieldUnit').value=rec.yieldUnit||'u';
+          $('#recNotes').value=rec.notes||''; $('#recMargin').value=rec.margin||''; $('#recVAT').value=rec.vat||''; $('#recVATPreset').value='';
+        }else if(act==='selRec'){ db.state.selectedRecId=id; renderRecipeLines(); }
+      });
+    });
+    renderRecipeLines();
+  }
+
+  // Líneas
+  $('#btnAddLine').addEventListener('click', ()=>{
+    const rec=recipeById(db.state.selectedRecId||''); if(!rec){ alert('Selecciona una receta'); return; }
+    const ingId=$('#lineIng').value; if(!ingId){ alert('Añade ingredientes primero'); return; }
+    const qty=Number($('#lineQty').value); if(!(qty>0)){ alert('Cantidad > 0'); return; }
+    const unit=$('#lineUnit').value; rec.lines.push({ id: uid(), ingredientId: ingId, qty, unit });
+    db.save(); $('#lineQty').value=''; renderRecipeLines();
+  });
+  $('#btnClearLines').addEventListener('click', ()=>{
+    const rec=recipeById(db.state.selectedRecId||''); if(!rec) return;
+    if(!confirm('¿Vaciar todas las líneas?')) return; rec.lines=[]; db.save(); renderRecipeLines();
+  });
+  $('#btnRecalc').addEventListener('click', renderRecipeLines);
+
+  function renderRecipeLines(){
+    const tbody=$('#tblLineas tbody'); tbody.innerHTML='';
+    const rec=recipeById(db.state.selectedRecId||'');
+    ['#btnAddLine','#btnClearLines','#btnRecalc','#btnPrintRecipe'].forEach(id=> $(id).disabled=!rec);
+    if(!rec){ $('#kpiCoste').textContent='0,00 €'; $('#kpiUnit').textContent='—'; return; }
+    rec.lines.forEach(line=>{
+      const ing=ingredientById(line.ingredientId); const unitPrice=ing?pricePerBaseUnit(ing):0; const cost=unitPrice*Number(line.qty);
+      const tr=document.createElement('tr');
+      tr.innerHTML=`
+        <td class="wrap">${ing?ing.name:'⚠️ (borrado)'}</td>
+        <td class="right">${format(line.qty)}</td>
+        <td>${line.unit}</td>
+        <td class="right">${format(unitPrice)} ${ing?baseLabel(ing.packUnit):''}</td>
+        <td class="right">${format(cost)} €</td>
+        <td class="right"><button class="danger" data-id="${line.id}">Eliminar</button></td>`;
+      tbody.appendChild(tr);
+    });
+    tbody.querySelectorAll('button').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        const id=btn.dataset.id; const rec=recipeById(db.state.selectedRecId||''); if(!rec) return;
+        rec.lines=rec.lines.filter(l=> l.id!==id); db.save(); renderRecipeLines();
+      });
+    });
+    const total=calcRecipeCost(rec); $('#kpiCoste').textContent=format(total)+' €'; const per=costPerYield(rec); $('#kpiUnit').textContent=isNaN(per)?'—':`${format(per)} €/${rec.yieldUnit}`;
+  }
+
+  // INFORME agrupado por Grupo
+  function renderResumen(){
+    const tbody = $('#tbodyResumen'); tbody.innerHTML='';
+    if(db.state.recetas.length===0){
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td class="help" colspan="7">No hay recetas aún. Crea una en la pestaña Recetas.</td>`;
+      tbody.appendChild(tr);
+      return;
+    }
+    const byGroup = {};
+    db.state.recetas.forEach(rec=>{ const g = rec.group || '(Sin grupo)'; (byGroup[g] ||= []).push(rec); });
+    Object.keys(byGroup).sort((a,b)=>a.localeCompare(b,'es')).forEach(g=>{
+      const trG = document.createElement('tr');
+      trG.innerHTML = `<td colspan="7" style="background:#E1ECE8; font-weight:800">${g}</td>`;
+      tbody.appendChild(trG);
+      byGroup[g].sort((a,b)=>a.name.localeCompare(b.name,'es')).forEach(rec=>{
+        const total=calcRecipeCost(rec), per=costPerYield(rec), pvps=pvpSinIVA(rec), pvpc=pvpConIVA(rec);
+        const tr=document.createElement('tr');
+        tr.innerHTML = `
+          <td class="wrap">${rec.name} <span class="help">(${format(rec.yield)} ${rec.yieldUnit})</span></td>
+          <td class="right">${format(total)} €</td>
+          <td class="right">${isNaN(per)?'—':format(per)+' €/'+rec.yieldUnit}</td>
+          <td class="right">${isNaN(pvps)?'—':format(pvps)+' €/'+rec.yieldUnit}</td>
+          <td class="right">${isNaN(pvpc)?'—':format(pvpc)+' €/'+rec.yieldUnit}</td>
+          <td class="right">${format(rec.margin,0,1)}</td>
+          <td class="right">${format(rec.vat,0,1)}</td>`;
+        tbody.appendChild(tr);
+      });
+    });
+  }
+  function renderReport(){
+    const box=$('#report'); box.innerHTML='';
+    if(db.state.recetas.length===0){ box.innerHTML='<div class="help">Sin recetas todavía.</div>'; return; }
+    db.state.recetas.slice().sort((a,b)=> a.name.localeCompare(b.name,'es')).forEach(rec=>{
+      const total=calcRecipeCost(rec); const per=costPerYield(rec); const pvps=pvpSinIVA(rec); const pvpc=pvpConIVA(rec);
+      const wrap=document.createElement('div'); wrap.className='card'; wrap.style.marginBottom='12px';
+      const lines=rec.lines.map(l=>{
+        const ing=ingredientById(l.ingredientId); const name=ing?ing.name:'⚠️ Borrado';
+        const unitPrice=ing?pricePerBaseUnit(ing):0; const cost=unitPrice*Number(l.qty);
+        return `<tr><td class="wrap">${name}</td><td class="right">${format(l.qty)}</td><td>${l.unit}</td><td class="right">${format(cost)} €</td></tr>`;
+      }).join('');
+      wrap.innerHTML=`
+        <div style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start">
+          <div>
+            <div style="font-weight:800; font-size:18px">${rec.name}</div>
+            <div class="help">${rec.group||'(Sin grupo)'} · Rend.: ${format(rec.yield)} ${rec.yieldUnit}${rec.notes && rec.notes.trim()? ' · '+rec.notes:''}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="help">Coste/${rec.yieldUnit} · PVP</div>
+            <div class="kpi">${isNaN(per)?'—':format(per)+' €/'+rec.yieldUnit} · ${isNaN(pvps)?'—':format(pvps)+' € (S/IVA)'} · ${isNaN(pvpc)?'—':format(pvpc)+' € (C/IVA)'}</div>
+          </div>
+        </div>
+        <table style="width:100%; margin-top:8px">
+          <thead><tr><th>Ingrediente</th><th class="right">Cant.</th><th>Ud.</th><th class="right">Coste</th></tr></thead>
+          <tbody>${lines}</tbody>
+        </table>`;
+      box.appendChild(wrap);
+    });
+  }
+
+  // Export / Import
+  $('#btnExport').addEventListener('click', ()=>{
+    const blob=new Blob([JSON.stringify(db.state,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='costefacil-datos.json'; a.click(); URL.revokeObjectURL(url);
+  });
+  $('#btnImport').addEventListener('click', ()=> $('#fileImport').click());
+  $('#fileImport').addEventListener('change', (e)=>{
+    const file=e.target.files[0]; if(!file) return;
+    const reader=new FileReader();
+    reader.onload=()=>{ try{
+      const data=JSON.parse(reader.result);
+      if(!data || typeof data!=='object') throw new Error('JSON inválido');
+      // Convertir recetas con subgrupo antiguo (si existiera) -> ignorar
+      const recetas = (data.recetas||[]).map(r=> ({...r, subgroup: undefined}));
+      db.state={ ingredientes:data.ingredientes||[], recetas, selectedIngId:null, selectedRecId:null };
+      db.save(); renderAll(); alert('Datos importados correctamente');
+    }catch(err){ alert('Error importando JSON: '+err.message); } };
+    reader.readAsText(file);
+  });
+
+  // Impresión profesional
+  function buildHeaderHTML(){
+    const logo = brand.state.logo ? `<img class="print-logo" src="${brand.state.logo}" alt="Logo" />` : '';
+    return `
+      <div class="print-header">
+        <div class="print-header-left">${logo}
+          <div>
+            <div class="print-title">${brand.state.business || 'CosteFácil'}</div>
+            <div class="print-meta">${brand.state.address || ''}${brand.state.address && brand.state.contact?' · ':''}${brand.state.contact || ''}${brand.state.cif? ' · CIF: '+brand.state.cif:''}</div>
+          </div>
+        </div>
+        <div class="print-meta">${new Date().toLocaleDateString('es-ES')}</div>
+      </div>`;
+  }
+  function buildPrintRecipe(rec){
+    const ingredientById = id => db.state.ingredientes.find(i=>i.id===id);
+    const total=calcRecipeCost(rec); const per=costPerYield(rec); const pvps=pvpSinIVA(rec); const pvpc=pvpConIVA(rec);
+    const lines=rec.lines.map(l=>{
+      const ing=ingredientById(l.ingredientId); const name=ing?ing.name:'⚠️ Borrado';
+      const unitPrice=ing?pricePerBaseUnit(ing):0; const cost=unitPrice*Number(l.qty);
+      return `<tr><td>${name}</td><td class="print-right">${format(l.qty)}</td><td>${l.unit}</td><td class="print-right">${format(unitPrice)} ${ing?baseLabel(ing.packUnit):''}</td><td class="print-right">${format(cost)} €</td></tr>`;
+    }).join('');
+    return `
+      ${buildHeaderHTML()}
+      <div class="print-card">
+        <div class="print-h1">${rec.group || '(Sin grupo)'} › ${rec.name}</div>
+        <table class="print-table">
+          <tr><td>Rendimiento</td><td class="print-right">${format(rec.yield)} ${rec.yieldUnit}</td></tr>
+          <tr><td>Coste total</td><td class="print-right">${format(total)} €</td></tr>
+          <tr><td>Coste/${rec.yieldUnit}</td><td class="print-right">${isNaN(per)?'—':format(per)+' €/'+rec.yieldUnit}</td></tr>
+          <tr><td>Margen</td><td class="print-right">${format(rec.margin,0,1)} %</td></tr>
+          <tr><td>IVA</td><td class="print-right">${format(rec.vat,0,1)} %</td></tr>
+          <tr><td>PVP S/IVA</td><td class="print-right">${isNaN(pvps)?'—':format(pvps)+' €/'+rec.yieldUnit}</td></tr>
+          <tr><td>PVP C/IVA</td><td class="print-right">${isNaN(pvpc)?'—':format(pvpc)+' €/'+rec.yieldUnit}</td></tr>
+        </table>
+      </div>
+      <div class="print-card">
+        <div class="print-h2">Ingredientes</div>
+        <table class="print-table">
+          <thead><tr><th>Ingrediente</th><th class="print-right">Cant.</th><th>Ud.</th><th class="print-right">Precio base</th><th class="print-right">Coste</th></tr></thead>
+          <tbody>${lines}</tbody>
+        </table>
+      </div>`;
+  }
+  function printSelectedRecipe(){
+    const rec = recipeById(db.state.selectedRecId||''); if(!rec){ alert('Selecciona una receta'); return; }
+    const area = $('#printArea'); area.innerHTML = buildPrintRecipe(rec);
+    window.print(); area.innerHTML = '';
+  }
+  function printGroup(){
+    const g = $('#filterGroup').value.trim();
+    if(!g){ alert('Selecciona un grupo en los filtros'); return; }
+    const recipes = db.state.recetas.filter(r=> r.group===g).sort((a,b)=> a.name.localeCompare(b.name,'es'));
+    if(recipes.length===0){ alert('No hay recetas en ese grupo'); return; }
+    const area = $('#printArea');
+    area.innerHTML = recipes.map((r,i)=> buildPrintRecipe(r) + (i<recipes.length-1? '<div class="page-break"></div>':'' )).join('');
+    window.print(); area.innerHTML = '';
+  }
+  $('#btnPrintRecipe').addEventListener('click', printSelectedRecipe);
+  $('#btnPrintGroup').addEventListener('click', printGroup);
+  $('#btnPrintNow').addEventListener('click', ()=>{
+    const byGroup = {};
+    db.state.recetas.forEach(rec=>{ const g = rec.group || '(Sin grupo)'; (byGroup[g] ||= []).push(rec); });
+    const area = $('#printArea');
+    let html = buildHeaderHTML();
+    Object.keys(byGroup).sort((a,b)=>a.localeCompare(b,'es')).forEach((g,gi)=>{
+      html += `<div class="print-card"><div class="print-h1">${g}</div>`;
+      byGroup[g].sort((a,b)=> a.name.localeCompare(b.name,'es')).forEach(rec=>{
+        const per=costPerYield(rec), pvps=pvpSinIVA(rec), pvpc=pvpConIVA(rec);
+        html += `<div style="margin:2mm 0 3mm"><b>${rec.name}</b> <span class="print-meta">(${format(rec.yield)} ${rec.yieldUnit})</span> — Coste/ud: ${isNaN(per)?'—':format(per)+' €/'+rec.yieldUnit} — PVP S/IVA: ${isNaN(pvps)?'—':format(pvps)+' €/'+rec.yieldUnit} — PVP C/IVA: ${isNaN(pvpc)?'—':format(pvpc)+' €/'+rec.yieldUnit}</div>`;
+      });
+      html += `</div>${gi<Object.keys(byGroup).length-1?'<div class="page-break"></div>':''}`;
+    });
+    area.innerHTML = html; window.print(); area.innerHTML = '';
+  });
+
+  // Export helpers
+  $('#btnExport').addEventListener('click', ()=>{
+    const blob=new Blob([JSON.stringify(db.state,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='costefacil-datos.json'; a.click(); URL.revokeObjectURL(url);
+  });
+
+  function renderAll(){ renderIngredientes(); renderLineIngredientOptions(); renderRecetas(); renderResumen(); renderReport(); }
+  brand.load(); db.load();
+  document.body.setAttribute('data-section','recetas');
+})();
+</script>
+</body>
+</html>
